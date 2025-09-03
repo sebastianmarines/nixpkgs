@@ -103,4 +103,13 @@ get_imds() {
 get_imds -o "$metaDir/ami-manifest-path" "http://${IMDS_ENDPOINT}/1.0/meta-data/ami-manifest-path"
 (umask 077 && get_imds -o "$metaDir/user-data" "http://${IMDS_ENDPOINT}/1.0/user-data")
 get_imds -o "$metaDir/hostname" "http://${IMDS_ENDPOINT}/1.0/meta-data/hostname"
-get_imds -o "$metaDir/public-keys-0-openssh-key" "http://${IMDS_ENDPOINT}/1.0/meta-data/public-keys/0/openssh-key"
+
+# Check if SSH keys are available before attempting to fetch
+if curl --silent --fail --header "X-aws-ec2-metadata-token: $IMDS_TOKEN" \
+   --connect-timeout 1 -o /dev/null \
+   "http://${IMDS_ENDPOINT}/1.0/meta-data/public-keys/" 2>/dev/null; then
+  get_imds -o "$metaDir/public-keys-0-openssh-key" "http://${IMDS_ENDPOINT}/1.0/meta-data/public-keys/0/openssh-key"
+else
+  echo "No SSH keys available in instance metadata"
+  touch "$metaDir/public-keys-0-openssh-key"
+fi
